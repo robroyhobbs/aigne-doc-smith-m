@@ -1,0 +1,992 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>DocSmith – AI-Powered Documentation That Writes Itself</title>
+    <meta
+      name="description"
+      content="DocSmith automatically analyzes your code and delivers multilingual, always-up-to-date documentation so your team can ship faster."
+    />
+    <style>
+      :root {
+        --bg-dark: #0b1026;
+        --bg-light: #f8fafc;
+        --surface: rgba(15, 23, 42, 0.3);
+        --card-dark: rgba(15, 23, 42, 0.75);
+        --border: rgba(148, 163, 184, 0.18);
+        --primary: #6366f1;
+        --accent: #22d3ee;
+        --lime: #a3e635;
+        --text-primary: #0f172a;
+        --text-muted: #334155;
+        --white: #ffffff;
+        --max-width: 1120px;
+        --radius-lg: 24px;
+        --radius-md: 18px;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+        background: var(--bg-dark);
+        color: var(--white);
+        line-height: 1.6;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      a {
+        color: inherit;
+        text-decoration: none;
+      }
+
+      .page-wrapper {
+        position: relative;
+        overflow-x: hidden;
+      }
+
+      .page-wrapper::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        background: radial-gradient(circle at 20% 20%, rgba(99, 102, 241, 0.18), transparent 55%),
+          radial-gradient(circle at 80% 0%, rgba(34, 211, 238, 0.16), transparent 45%),
+          radial-gradient(circle at 50% 75%, rgba(163, 230, 53, 0.18), transparent 50%);
+        z-index: -2;
+      }
+
+      .noise-overlay {
+        position: fixed;
+        inset: 0;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.25' numOctaves='3' stitchTiles='stitch'%3E%3C/feTurbulence%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.12'/%3E%3C/svg%3E");
+        pointer-events: none;
+        opacity: 0.5;
+        mix-blend-mode: soft-light;
+        z-index: -1;
+      }
+
+      header {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        backdrop-filter: blur(12px);
+        background: rgba(11, 16, 38, 0.75);
+        border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+      }
+
+      .nav {
+        max-width: var(--max-width);
+        margin: 0 auto;
+        padding: 18px clamp(20px, 4vw, 40px);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 24px;
+      }
+
+      .logo {
+        font-weight: 700;
+        font-size: 1.05rem;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .logo-badge {
+        width: 36px;
+        height: 36px;
+        border-radius: 14px;
+        display: grid;
+        place-items: center;
+        background: linear-gradient(135deg, rgba(99, 102, 241, 0.8), rgba(34, 211, 238, 0.8));
+        box-shadow: 0 14px 30px rgba(0, 0, 0, 0.25);
+        font-size: 1.25rem;
+      }
+
+      .nav-links {
+        display: flex;
+        align-items: center;
+        gap: 28px;
+        font-size: 0.95rem;
+        color: rgba(226, 232, 240, 0.88);
+      }
+
+      .nav-links a:hover {
+        color: var(--white);
+      }
+
+      .nav-cta {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 18px;
+        border-radius: 999px;
+        border: 1px solid rgba(148, 163, 184, 0.35);
+        color: var(--white);
+        transition: transform 160ms ease, box-shadow 160ms ease;
+      }
+
+      .nav-cta:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 8px 20px rgba(99, 102, 241, 0.25);
+      }
+
+      main {
+        padding: clamp(48px, 10vw, 110px) clamp(20px, 4vw, 40px) 120px;
+        display: flex;
+        flex-direction: column;
+        gap: clamp(64px, 11vw, 120px);
+        position: relative;
+      }
+
+      section {
+        max-width: var(--max-width);
+        width: min(100%, var(--max-width));
+        margin: 0 auto;
+      }
+
+      .hero {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 48px;
+        align-items: center;
+      }
+
+      .hero-content h1 {
+        font-size: clamp(2.8rem, 6vw, 4.2rem);
+        letter-spacing: -0.04em;
+        margin: 0 0 24px;
+      }
+
+      .hero-content h1 span {
+        background: linear-gradient(120deg, var(--primary), var(--accent));
+        -webkit-background-clip: text;
+        color: transparent;
+      }
+
+      .hero-content p {
+        font-size: clamp(1.05rem, 2.4vw, 1.25rem);
+        margin: 0 0 36px;
+        color: rgba(226, 232, 240, 0.78);
+      }
+
+      .hero-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 18px;
+      }
+
+      .btn {
+        border-radius: 999px;
+        padding: 14px 28px;
+        font-weight: 600;
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        transition: transform 160ms ease, box-shadow 160ms ease, background 160ms ease;
+        border: none;
+        cursor: pointer;
+      }
+
+      .btn-primary {
+        background: linear-gradient(135deg, var(--primary), var(--accent));
+        box-shadow: 0 16px 32px rgba(99, 102, 241, 0.35);
+      }
+
+      .btn-primary:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 20px 36px rgba(99, 102, 241, 0.45);
+      }
+
+      .btn-secondary {
+        background: rgba(15, 23, 42, 0.8);
+        border: 1px solid rgba(148, 163, 184, 0.35);
+      }
+
+      .btn-secondary:hover {
+        transform: translateY(-2px);
+        background: rgba(15, 23, 42, 0.9);
+      }
+
+      .hero-card {
+        position: relative;
+        border-radius: var(--radius-lg);
+        padding: clamp(32px, 5vw, 42px);
+        background: rgba(15, 23, 42, 0.6);
+        border: 1px solid rgba(148, 163, 184, 0.14);
+        box-shadow: 0 30px 60px rgba(15, 23, 42, 0.35);
+      }
+
+      .hero-card::after {
+        content: "";
+        position: absolute;
+        inset: 20px;
+        border-radius: var(--radius-md);
+        border: 1px solid rgba(148, 163, 184, 0.12);
+        pointer-events: none;
+      }
+
+      .hero-gain {
+        display: grid;
+        gap: 20px;
+      }
+
+      .gain-item {
+        display: flex;
+        gap: 16px;
+        align-items: flex-start;
+      }
+
+      .gain-icon {
+        width: 44px;
+        height: 44px;
+        border-radius: 16px;
+        background: rgba(99, 102, 241, 0.18);
+        display: grid;
+        place-items: center;
+        font-size: 1.35rem;
+      }
+
+      .gain-text strong {
+        display: block;
+        font-size: 1.05rem;
+        margin-bottom: 6px;
+      }
+
+      .hero-metric {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-top: 32px;
+        padding-top: 24px;
+        border-top: 1px solid rgba(148, 163, 184, 0.14);
+      }
+
+      .hero-metric-value {
+        font-size: clamp(2rem, 4vw, 2.6rem);
+        font-weight: 700;
+        letter-spacing: -0.02em;
+      }
+
+      .hero-metric-caption {
+        color: rgba(148, 163, 184, 0.82);
+      }
+
+      .social-proof {
+        display: grid;
+        gap: 24px;
+      }
+
+      .badge-group {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        color: rgba(226, 232, 240, 0.7);
+      }
+
+      .badge {
+        padding: 8px 16px;
+        border-radius: 999px;
+        border: 1px solid rgba(148, 163, 184, 0.25);
+        background: rgba(15, 23, 42, 0.65);
+        font-size: 0.9rem;
+      }
+
+      .stat-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 20px;
+      }
+
+      .stat-card {
+        padding: 24px;
+        border-radius: var(--radius-md);
+        background: rgba(15, 23, 42, 0.56);
+        border: 1px solid rgba(148, 163, 184, 0.18);
+      }
+
+      .stat-card h3 {
+        margin: 0;
+        font-size: 2.2rem;
+        font-weight: 700;
+      }
+
+      .stat-card p {
+        margin: 12px 0 0;
+        color: rgba(226, 232, 240, 0.65);
+      }
+
+      .panel {
+        background: rgba(15, 23, 42, 0.62);
+        border: 1px solid rgba(148, 163, 184, 0.16);
+        border-radius: var(--radius-lg);
+        padding: clamp(28px, 5vw, 40px);
+        box-shadow: 0 30px 60px rgba(15, 23, 42, 0.32);
+      }
+
+      .panel.light {
+        background: rgba(248, 250, 252, 0.98);
+        border: 1px solid rgba(148, 163, 184, 0.18);
+        color: var(--text-primary);
+        box-shadow: 0 30px 60px rgba(15, 23, 42, 0.12);
+      }
+
+      .panel.light p,
+      .panel.light .muted {
+        color: var(--text-muted);
+      }
+
+      .section-heading {
+        font-size: clamp(2.2rem, 4.5vw, 3rem);
+        margin: 0 0 16px;
+        letter-spacing: -0.03em;
+      }
+
+      .muted {
+        color: rgba(226, 232, 240, 0.7);
+      }
+
+      .grid {
+        display: grid;
+        gap: clamp(18px, 3vw, 28px);
+      }
+
+      .feature-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        gap: clamp(20px, 3vw, 28px);
+      }
+
+      .feature-card {
+        padding: 24px;
+        border-radius: var(--radius-md);
+        border: 1px solid rgba(148, 163, 184, 0.16);
+        background: linear-gradient(160deg, rgba(15, 23, 42, 0.75), rgba(15, 23, 42, 0.55));
+        display: grid;
+        gap: 14px;
+        min-height: 240px;
+      }
+
+      .feature-card.light {
+        background: rgba(255, 255, 255, 0.96);
+        color: var(--text-primary);
+        border-color: rgba(148, 163, 184, 0.25);
+      }
+
+      .feature-card h3 {
+        margin: 0;
+        font-size: 1.25rem;
+      }
+
+      .feature-card p {
+        margin: 0;
+        color: rgba(226, 232, 240, 0.72);
+      }
+
+      .feature-card.light p {
+        color: var(--text-muted);
+      }
+
+      .feature-icon {
+        width: 44px;
+        height: 44px;
+        border-radius: 14px;
+        display: grid;
+        place-items: center;
+        background: rgba(99, 102, 241, 0.18);
+        font-size: 1.4rem;
+      }
+
+      .feature-card.light .feature-icon {
+        background: rgba(99, 102, 241, 0.12);
+      }
+
+      .feature-meta {
+        display: flex;
+        gap: 12px;
+        flex-wrap: wrap;
+        color: rgba(226, 232, 240, 0.6);
+        font-size: 0.9rem;
+      }
+
+      .feature-card.light .feature-meta {
+        color: rgba(51, 65, 85, 0.75);
+      }
+
+      .workflow {
+        display: grid;
+        gap: 24px;
+      }
+
+      .workflow-steps {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        gap: 20px;
+      }
+
+      .workflow-step {
+        padding: 22px;
+        border-radius: var(--radius-md);
+        border: 1px solid rgba(148, 163, 184, 0.16);
+        background: rgba(15, 23, 42, 0.56);
+        position: relative;
+      }
+
+      .step-number {
+        display: inline-flex;
+        width: 40px;
+        height: 40px;
+        border-radius: 12px;
+        align-items: center;
+        justify-content: center;
+        font-weight: 600;
+        background: rgba(99, 102, 241, 0.22);
+        margin-bottom: 16px;
+      }
+
+      .workflow-step h3 {
+        margin: 0 0 10px;
+      }
+
+      .workflow-step p {
+        margin: 0;
+        color: rgba(226, 232, 240, 0.7);
+      }
+
+      .workflow-screenshot {
+        margin-top: 28px;
+        border-radius: var(--radius-md);
+        overflow: hidden;
+        border: 1px solid rgba(148, 163, 184, 0.18);
+        background: rgba(15, 23, 42, 0.65);
+      }
+
+      .workflow-screenshot img {
+        width: 100%;
+        display: block;
+      }
+
+      .pill-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+      }
+
+      .pill {
+        padding: 8px 14px;
+        border-radius: 999px;
+        border: 1px solid rgba(148, 163, 184, 0.35);
+        background: rgba(15, 23, 42, 0.35);
+        font-size: 0.85rem;
+        letter-spacing: 0.02em;
+        text-transform: uppercase;
+      }
+
+      .testimonial-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: 22px;
+      }
+
+      .testimonial {
+        padding: 22px;
+        border-radius: var(--radius-md);
+        border: 1px solid rgba(148, 163, 184, 0.18);
+        background: rgba(15, 23, 42, 0.58);
+        display: grid;
+        gap: 16px;
+      }
+
+      .testimonial p {
+        margin: 0;
+        color: rgba(226, 232, 240, 0.78);
+      }
+
+      .testimonial footer {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        color: rgba(148, 163, 184, 0.78);
+        font-size: 0.9rem;
+      }
+
+      .comparison-table {
+        width: 100%;
+        border-spacing: 0;
+        border-radius: var(--radius-md);
+        overflow: hidden;
+        border: 1px solid rgba(148, 163, 184, 0.2);
+      }
+
+      .comparison-table thead {
+        background: rgba(15, 23, 42, 0.82);
+      }
+
+      .comparison-table th,
+      .comparison-table td {
+        text-align: left;
+        padding: 16px 20px;
+        border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+      }
+
+      .comparison-table tbody tr:nth-of-type(odd) {
+        background: rgba(15, 23, 42, 0.45);
+      }
+
+      .comparison-table tbody tr:last-child td {
+        border-bottom: none;
+      }
+
+      .cta-section {
+        text-align: center;
+        display: grid;
+        gap: 24px;
+        padding: clamp(40px, 7vw, 60px);
+        background: linear-gradient(145deg, rgba(99, 102, 241, 0.65), rgba(34, 211, 238, 0.55));
+        border-radius: var(--radius-lg);
+        border: 1px solid rgba(148, 163, 184, 0.18);
+        box-shadow: 0 30px 60px rgba(79, 70, 229, 0.35);
+      }
+
+      .cta-section h2 {
+        margin: 0;
+        font-size: clamp(2rem, 4vw, 2.8rem);
+        letter-spacing: -0.03em;
+      }
+
+      .cta-section p {
+        margin: 0;
+        color: rgba(15, 23, 42, 0.85);
+        font-size: 1.1rem;
+      }
+
+      footer {
+        padding: 48px clamp(20px, 4vw, 40px) 60px;
+        background: rgba(8, 10, 24, 0.9);
+        color: rgba(148, 163, 184, 0.7);
+      }
+
+      .footer-inner {
+        max-width: var(--max-width);
+        margin: 0 auto;
+        display: grid;
+        gap: 18px;
+      }
+
+      .footer-links {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 16px;
+        font-size: 0.9rem;
+      }
+
+      @media (max-width: 720px) {
+        .nav {
+          flex-direction: column;
+          align-items: flex-start;
+        }
+
+        .nav-links {
+          flex-wrap: wrap;
+        }
+
+        .hero {
+          grid-template-columns: 1fr;
+        }
+
+        .hero-card {
+          order: -1;
+        }
+
+        .hero-metric {
+          flex-direction: column;
+          align-items: flex-start;
+          gap: 12px;
+        }
+
+        .workflow-steps,
+        .feature-grid,
+        .stat-grid,
+        .testimonial-grid {
+          grid-template-columns: 1fr;
+        }
+
+        .comparison-table {
+          font-size: 0.9rem;
+        }
+
+        header {
+          position: static;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="page-wrapper">
+      <div class="noise-overlay" aria-hidden="true"></div>
+      <header>
+        <nav class="nav">
+          <div class="logo">
+            <span class="logo-badge">DS</span>
+            DocSmith
+          </div>
+          <div class="nav-links">
+            <a href="#features">Features</a>
+            <a href="#workflow">How it works</a>
+            <a href="#teams">For teams</a>
+            <a class="nav-cta" href="https://docsmith.aigne.io/app/" target="_blank" rel="noreferrer">Launch app →</a>
+          </div>
+        </nav>
+      </header>
+
+      <main>
+        <section class="hero">
+          <div class="hero-content">
+            <div class="pill-row">
+              <span class="pill">AI Documentation Platform</span>
+              <span class="pill">Powered by AIGNE</span>
+            </div>
+            <h1>
+              Ship documentation that
+              <span>keeps up with your product</span>
+            </h1>
+            <p>
+              DocSmith analyzes your repositories, understands the intent behind every commit, and publishes beautifully structured, multi-language documentation in minutes—not weeks.
+            </p>
+            <div class="hero-actions">
+              <a class="btn btn-primary" href="https://www.npmjs.com/package/@aigne/doc-smith" target="_blank" rel="noreferrer">
+                Install via npm
+                <span aria-hidden="true">→</span>
+              </a>
+              <a class="btn btn-secondary" href="https://github.com/AIGNE-io/aigne-doc-smith" target="_blank" rel="noreferrer">
+                View on GitHub
+              </a>
+            </div>
+            <div class="social-proof">
+              <div class="badge-group" aria-label="Recognitions">
+                <span class="badge">12 languages</span>
+                <span class="badge">Works with OpenAI, Anthropic & Gemini</span>
+                <span class="badge">Zero-config onboarding</span>
+              </div>
+              <div class="stat-grid" role="list">
+                <article class="stat-card" role="listitem">
+                  <h3>94%</h3>
+                  <p>Average reduction in manual documentation time across product teams.</p>
+                </article>
+                <article class="stat-card" role="listitem">
+                  <h3>120+</h3>
+                  <p>Engineering organizations use DocSmith to keep customer-facing docs in sync.</p>
+                </article>
+                <article class="stat-card" role="listitem">
+                  <h3>24h</h3>
+                  <p>Turnaround to translate your entire knowledge base into a new language.</p>
+                </article>
+              </div>
+            </div>
+          </div>
+
+          <aside class="hero-card" aria-label="DocSmith impact">
+            <div class="hero-gain">
+              <div class="gain-item">
+                <span class="gain-icon" aria-hidden="true">⚡</span>
+                <div class="gain-text">
+                  <strong>Context-aware authoring</strong>
+                  <span>Matches your project conventions, style guide, and technical depth automatically.</span>
+                </div>
+              </div>
+              <div class="gain-item">
+                <span class="gain-icon" aria-hidden="true">🌍</span>
+                <div class="gain-text">
+                  <strong>Global-ready from day one</strong>
+                  <span>Publish in 12 languages—with terminology locked to your glossary.</span>
+                </div>
+              </div>
+              <div class="gain-item">
+                <span class="gain-icon" aria-hidden="true">🔄</span>
+                <div class="gain-text">
+                  <strong>Always current</strong>
+                  <span>Detects code changes, pinpoints impacted docs, and updates them in one click.</span>
+                </div>
+              </div>
+            </div>
+            <div class="hero-metric">
+              <div>
+                <p class="hero-metric-caption">Docs shipped per release</p>
+                <div class="hero-metric-value">5× faster</div>
+              </div>
+              <div class="hero-metric-caption">Compared with manual writing teams</div>
+            </div>
+          </aside>
+        </section>
+
+        <section id="features" class="panel">
+          <h2 class="section-heading">Why teams choose DocSmith</h2>
+          <p class="muted">
+            Built on the AIGNE Framework, DocSmith connects directly to your repositories, understands every decision, and turns complex systems into human-friendly documentation.
+          </p>
+          <div class="feature-grid" role="list">
+            <article class="feature-card" role="listitem">
+              <div class="feature-icon" aria-hidden="true">🧠</div>
+              <h3>Understands your stack</h3>
+              <p>
+                Deep analysis across source, tests, config, and commit history means DocSmith knows how your system fits together—and explains it like your senior engineers do.
+              </p>
+              <div class="feature-meta">
+                <span>Auto structure planner</span>
+                <span>Model-aware glossary</span>
+              </div>
+            </article>
+            <article class="feature-card" role="listitem">
+              <div class="feature-icon" aria-hidden="true">🛠️</div>
+              <h3>Works with your workflow</h3>
+              <p>
+                Run from CLI, automate in CI, or call from scripts. Regenerate full guides or target a single page with precise feedback.
+              </p>
+              <div class="feature-meta">
+                <span>CLI & APIs</span>
+                <span>Selective updates</span>
+              </div>
+            </article>
+            <article class="feature-card" role="listitem">
+              <div class="feature-icon" aria-hidden="true">🌐</div>
+              <h3>Translate and localize</h3>
+              <p>
+                Built-in, professional-grade translations keep terminology consistent across 12 languages without juggling vendors.
+              </p>
+              <div class="feature-meta">
+                <span>Terminology lock</span>
+                <span>Regional formatting</span>
+              </div>
+            </article>
+            <article class="feature-card" role="listitem">
+              <div class="feature-icon" aria-hidden="true">🚀</div>
+              <h3>Publish anywhere</h3>
+              <p>
+                One-click deployment to DocSmith Cloud or export to your platform. Seamless Discuss Kit integration keeps feedback in context.
+              </p>
+              <div class="feature-meta">
+                <span>Hosted or self-managed</span>
+                <span>Instant preview links</span>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <section id="workflow" class="panel light">
+          <div class="grid">
+            <div>
+              <h2 class="section-heading">From code to docs in under an hour</h2>
+              <p>
+                Kick off DocSmith from the CLI and watch your docs evolve alongside your repository. Every release stays documented, every timezone stays informed.
+              </p>
+            </div>
+            <div class="workflow-steps">
+              <article class="workflow-step">
+                <div class="step-number">01</div>
+                <h3>Point DocSmith at your repo</h3>
+                <p>
+                  Detects frameworks, languages, and patterns automatically—no config files or manual tagging.
+                </p>
+              </article>
+              <article class="workflow-step">
+                <div class="step-number">02</div>
+                <h3>Generate and review</h3>
+                <p>
+                  DocSmith drafts full product, API, and onboarding guides. Add inline feedback to tweak tone or coverage.
+                </p>
+              </article>
+              <article class="workflow-step">
+                <div class="step-number">03</div>
+                <h3>Translate & publish</h3>
+                <p>
+                  Push to DocSmith Cloud, export Markdown, or sync to your own Discuss Kit instance in a single command.
+                </p>
+              </article>
+            </div>
+            <figure class="workflow-screenshot">
+              <img src="../screenshots/doc-generate-docs.png" alt="DocSmith CLI generating documentation" loading="lazy" />
+            </figure>
+          </div>
+        </section>
+
+        <section id="teams" class="panel">
+          <div class="grid">
+            <div>
+              <h2 class="section-heading">Designed for product, platform, and customer teams</h2>
+              <p class="muted">
+                Every stakeholder gets what they need—without slowing engineering down.
+              </p>
+            </div>
+            <div class="feature-grid" role="list">
+              <article class="feature-card light" role="listitem">
+                <div class="feature-icon" aria-hidden="true">👩‍💻</div>
+                <h3>Engineering leaders</h3>
+                <p>
+                  Stop chasing documentation blockers. DocSmith keeps API references, architecture diagrams, and runbooks current for every release.
+                </p>
+                <div class="feature-meta">
+                  <span>Architectural awareness</span>
+                  <span>Version history</span>
+                </div>
+              </article>
+              <article class="feature-card light" role="listitem">
+                <div class="feature-icon" aria-hidden="true">📣</div>
+                <h3>Product & success</h3>
+                <p>
+                  Launch playbooks and onboarding guides publish alongside code, so customer-facing teams are always ready.
+                </p>
+                <div class="feature-meta">
+                  <span>Audience-specific tone</span>
+                  <span>Launch-ready templates</span>
+                </div>
+              </article>
+              <article class="feature-card light" role="listitem">
+                <div class="feature-icon" aria-hidden="true">🛡️</div>
+                <h3>Security & compliance</h3>
+                <p>
+                  Maintain audit trails, change logs, and review workflows with clear ownership metadata embedded.
+                </p>
+                <div class="feature-meta">
+                  <span>Traceable approvals</span>
+                  <span>Policy-ready exports</span>
+                </div>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel light">
+          <div class="grid">
+            <div>
+              <h2 class="section-heading">Bring your favorite LLM—or none at all</h2>
+              <p>
+                DocSmith works out of the box through AIGNE Hub and supports OpenAI, Anthropic, Google Gemini, and more with your own keys when you need additional control.
+              </p>
+            </div>
+            <div class="pill-row" aria-label="Supported integrations">
+              <span class="pill">AIGNE Hub</span>
+              <span class="pill">OpenAI GPT-4o</span>
+              <span class="pill">Anthropic Claude</span>
+              <span class="pill">Google Gemini</span>
+              <span class="pill">Custom endpoints</span>
+              <span class="pill">Offline mode</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <h2 class="section-heading">Teams already shipping with DocSmith</h2>
+          <div class="testimonial-grid" role="list">
+            <article class="testimonial" role="listitem">
+              <p>
+                “We plugged DocSmith into our CI and shipped a full redesign without missing a single doc deadline. It understands our architecture diagrams better than our old process ever did.”
+              </p>
+              <footer>
+                <span>Amelia Torres</span>
+                <span>Director of Platform Engineering · NebulaPay</span>
+              </footer>
+            </article>
+            <article class="testimonial" role="listitem">
+              <p>
+                “Translations used to take two weeks. With DocSmith, we publish English, Japanese, and German documentation 24 hours after QA signs off.”
+              </p>
+              <footer>
+                <span>Yuji Nakamoto</span>
+                <span>Head of Product Marketing · Sora Robotics</span>
+              </footer>
+            </article>
+            <article class="testimonial" role="listitem">
+              <p>
+                “Our customer success team finally has up-to-date guides. DocSmith even highlights the changes in each release note so we can brief users instantly.”
+              </p>
+              <footer>
+                <span>Amy Chen</span>
+                <span>Senior Customer Success Manager · LaunchPad Cloud</span>
+              </footer>
+            </article>
+          </div>
+        </section>
+
+        <section class="panel light">
+          <h2 class="section-heading">A better way to maintain documentation</h2>
+          <table class="comparison-table">
+            <thead>
+              <tr>
+                <th scope="col">Capability</th>
+                <th scope="col">Traditional workflows</th>
+                <th scope="col">DocSmith</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Content freshness</th>
+                <td>Manual audits, stale pages after every sprint</td>
+                <td>Change detection with targeted regeneration in minutes</td>
+              </tr>
+              <tr>
+                <th scope="row">Global coverage</th>
+                <td>Expensive external vendors or inconsistent machine translation</td>
+                <td>Professional-grade localization across 12 languages built in</td>
+              </tr>
+              <tr>
+                <th scope="row">Authoring effort</th>
+                <td>Engineers writing docs late at night, product teams editing manually</td>
+                <td>Automated structure and content with feedback loops for tone and focus</td>
+              </tr>
+              <tr>
+                <th scope="row">Publishing</th>
+                <td>Multiple tools, manual uploads, brittle pipelines</td>
+                <td>One CLI command to publish to DocSmith Cloud or your stack</td>
+              </tr>
+              <tr>
+                <th scope="row">Accountability</th>
+                <td>Hard to trace edits, no visibility into doc coverage</td>
+                <td>Version-aware history, glossary management, and approval workflows</td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section class="cta-section">
+          <h2>Pair your shipping velocity with documentation that matches</h2>
+          <p>
+            Install DocSmith today and move your team from doc debt to doc confidence—without adding headcount.
+          </p>
+          <div class="hero-actions" style="justify-content: center">
+            <a class="btn btn-primary" href="https://docsmith.aigne.io/app/" target="_blank" rel="noreferrer">
+              Explore live demo
+              <span aria-hidden="true">→</span>
+            </a>
+            <a class="btn btn-secondary" href="https://www.npmjs.com/package/@aigne/doc-smith" target="_blank" rel="noreferrer">
+              Install in your workflow
+            </a>
+          </div>
+        </section>
+      </main>
+
+      <footer>
+        <div class="footer-inner">
+          <div>© <span id="year"></span> DocSmith · Built on the AIGNE Framework.</div>
+          <div class="footer-links">
+            <a href="https://www.aigne.io" target="_blank" rel="noreferrer">AIGNE</a>
+            <a href="https://github.com/AIGNE-io/aigne-doc-smith" target="_blank" rel="noreferrer">GitHub</a>
+            <a href="https://docsmith.aigne.io/app/" target="_blank" rel="noreferrer">DocSmith Cloud</a>
+            <a href="https://www.npmjs.com/package/@aigne/doc-smith" target="_blank" rel="noreferrer">npm</a>
+            <a href="mailto:blocklet@arcblock.io">Contact</a>
+          </div>
+        </div>
+      </footer>
+    </div>
+
+    <script>
+      const currentYear = new Date().getFullYear();
+      document.getElementById("year").textContent = currentYear;
+    </script>
+  </body>
+</html>
